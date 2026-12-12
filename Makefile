@@ -12,7 +12,7 @@ GRAY   := \033[90m
 RESET  := \033[0m
 
 .PHONY: all default dev custom menuconfig config help clean \
-        pro ham survive explorer barebones release debug
+        pro ham survive explorer barebones release debug test
 
 # Default target - show help
 all: help
@@ -83,6 +83,12 @@ flash:
 # ============================================================================
 # Utilities
 # ============================================================================
+
+# Host-side Multiboot regressions; does not require the radio or ARM toolchain.
+test:
+	@set -eu; out=$$(mktemp); trap 'rm -f "$$out"' EXIT; \
+		$${CC:-cc} -std=c11 -Wall -Wextra -Werror -I. tests/multiboot_banks.c -o "$$out"; \
+		"$$out"; python3 toolchain/check_multiboot.py
 
 IMAGE=uvk1-uvk5v3
 

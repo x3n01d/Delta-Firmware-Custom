@@ -18,6 +18,7 @@
 #include "drivers/bsp/st7565.h"
 #include "drivers/bsp/bk4819.h"
 #include "core/misc.h"
+#include "core/scheduler.h"
 #include "features/radio/frequencies.h"
 #include "apps/settings/settings.h"
 #include "ui/helper.h"

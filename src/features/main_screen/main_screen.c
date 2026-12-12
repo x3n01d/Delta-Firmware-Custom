@@ -31,6 +31,9 @@
 #endif
 #include "features/generic/generic.h"
 #include "features/main_screen/main_screen.h"
+#ifdef ENABLE_CW_KEYER
+#include "features/cw/cw.h"
+#endif
 #include "apps/scanner/scanner.h"
 
 #ifdef ENABLE_SCAN_WATCH
@@ -249,7 +252,10 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
 
         case KEY_5:
             if(beep) {
-#ifdef ENABLE_NOAA
+#ifdef ENABLE_SPECTRUM
+                APP_RunSpectrum();
+                gRequestDisplayScreen = DISPLAY_MAIN;
+#elif defined(ENABLE_NOAA)
                 if (!IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE)) {
                     gEeprom.ScreenChannel[Vfo] = gEeprom.NoaaChannel[gEeprom.TX_VFO];
                 }
@@ -261,9 +267,6 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
                 }
                 gRequestSaveVFO   = true;
                 gVfoConfigureMode = VFO_CONFIGURE_RELOAD;
-#elif defined(ENABLE_SPECTRUM)
-                APP_RunSpectrum();
-                gRequestDisplayScreen = DISPLAY_MAIN;
 #endif
             }
             else {

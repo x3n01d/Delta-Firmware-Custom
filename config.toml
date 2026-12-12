@@ -22,7 +22,7 @@ compiler = "arm-none-eabi-gcc"
 
 [presets.default]
 description = "✨ Standard balanced build for daily use"
-options = { EDITION_STRING = "Default" }
+options = { EDITION_STRING = "Default", SPECTRUM = true, SPECTRUM_WATERFALL = true }
 
 [presets.dev]
 description = "🛠️ Developer build (Experimental, all features enabled)"

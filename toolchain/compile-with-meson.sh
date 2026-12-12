@@ -204,6 +204,12 @@ print_logo
 log_info "Target Preset: ${BOLD}${PRESET}${RESET}"
 
 BUILD_DIR="build"
+# Remove all previous generated output before every build invocation.
+if [[ ! -f "toolchain/meson.build" || ! -f "config.toml" ]]; then
+    log_error "Run this script from the Delta project root."
+    exit 1
+fi
+rm -rf -- "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 chmod 777 "$BUILD_DIR"
 

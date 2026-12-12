@@ -21,6 +21,19 @@
 #include <stdbool.h>
 
 void PY25Q16_Init();
+
+/* External SPI-flash layout for Delta Multiboot. Configuration data below
+ * 0x10000 is mapped into the selected 64 KiB bank; calibration and firmware
+ * metadata at or above the boundary remain shared. */
+#define PY25Q16_BANK_SHARED_FROM 0x00010000u
+
+static inline uint32_t PY25Q16_MapBankAddress(uint32_t Address, uint32_t Base)
+{
+    return Address < PY25Q16_BANK_SHARED_FROM ? Address + Base : Address;
+}
+
+void PY25Q16_SetBankBase(uint32_t Base);
+void PY25Q16_InvalidateCache(void);
 void PY25Q16_ReadBuffer(uint32_t Address, void *pBuffer, uint32_t Size);
 void PY25Q16_WriteBuffer(uint32_t Address, const void *pBuffer, uint32_t Size, bool Append);
 void PY25Q16_SectorErase(uint32_t Address);

@@ -273,7 +273,7 @@ bool AG_MENU_HandleInput(KEY_Code_t key, bool key_pressed, bool key_held) {
           if (key_pressed || key_held) {
               if (key == KEY_UP || key == KEY_DOWN || key == KEY_STAR || key == KEY_F || key == KEY_SIDE1 || key == KEY_SIDE2) {
                   if (item->change_value) {
-                      bool up = (key == KEY_UP || key == KEY_F || key == KEY_SIDE1);
+                      bool up = (key == KEY_DOWN || key == KEY_F || key == KEY_SIDE2);
                       item->change_value(item, up);
                       if (!key_held && item->setting != MENU_ROGER) AUDIO_PlayBeep(BEEP_1KHZ_60MS_OPTIONAL);
                       return true;

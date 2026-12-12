@@ -418,7 +418,9 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
             const uint8_t d4 = data[4];
             pVfo->FrequencyReverse  = !!((d4 >> 0) & 1u);
             pVfo->CHANNEL_BANDWIDTH = !!((d4 >> 1) & 1u);
-            pVfo->OUTPUT_POWER      =   ((d4 >> 2) & 7u);
+            pVfo->OUTPUT_POWER      = ((d4 >> 2) & 7u);
+            if (pVfo->OUTPUT_POWER == OUTPUT_POWER_USER)
+                pVfo->OUTPUT_POWER = OUTPUT_POWER_LOW1;
             pVfo->BUSY_CHANNEL_LOCK = !!((d4 >> 5) & 1u);
             pVfo->TX_LOCK           = !!((d4 >> 6) & 1u);
         }
@@ -631,30 +633,20 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
     uint8_t Op = 0; // Low eeprom calibration data 
     uint8_t currentPower = pInfo->OUTPUT_POWER;
 
-    if(currentPower == OUTPUT_POWER_USER)
+    if (currentPower == OUTPUT_POWER_USER)
     {
-        if(gSetting_set_pwr == 5)
-        {
-            Op = 1; // Mid eeprom calibration data
-        }
-        else if(gSetting_set_pwr == 6)
-        {
-            Op = 2; // High eeprom calibration data
-        }
-        currentPower = gSetting_set_pwr;
+        currentPower = OUTPUT_POWER_HIGH; // no USER: fall back to HIGH (5W)
     }
-    else
+
+    if (currentPower == OUTPUT_POWER_MID)
     {
-        if (currentPower == OUTPUT_POWER_MID)
-        {
-            Op = 1; // Mid eeprom calibration data
-        }
-        else if(currentPower == OUTPUT_POWER_HIGH)
-        {
-            Op = 2; // High eeprom calibration data
-        }
-        currentPower--;
+        Op = 1; // Mid eeprom calibration data
     }
+    else if(currentPower == OUTPUT_POWER_HIGH)
+    {
+        Op = 2; // High eeprom calibration data
+    }
+    currentPower--;
 
     Storage_ReadRecordIndexed(REC_CALIB_TX_POWER, (Band << 8) | Op, Txp, 0, 3);
 
@@ -1438,9 +1430,7 @@ void RADIO_SendEndOfTransmission(void)
     BK4819_PlayRoger();
     DTMF_SendEndOfTransmission();
 
-    // send the CTCSS/DCS tail tone - allows the receivers to mute the usual FM squelch tail/crash
-    if(gEeprom.TAIL_TONE_ELIMINATION)
-        RADIO_SendCssTail();
+    // Phantom: no CTCSS/DCS tail on PTT release (instant TX end)
     RADIO_SetupRegisters(false);
 }
 

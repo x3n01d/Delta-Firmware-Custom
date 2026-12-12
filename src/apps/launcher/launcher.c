@@ -1,3 +1,4 @@
+#include "core/misc.h"
 
 #include <string.h>
 #include "apps/launcher/launcher.h"
@@ -16,6 +17,9 @@
 #include "apps/settings/settings_ui.h"
 #include "apps/aircopy/aircopy.h"
 #include "apps/boot/boot.h"
+#ifdef ENABLE_CW_KEYER
+#include "features/cw/cw_ui.h"
+#endif
 
 #ifdef ENABLE_MESH_NETWORK
 #include "apps/hermes/hermes.h"
@@ -52,6 +56,7 @@ static bool LA_Settings(const MenuItem *item, KEY_Code_t key, bool key_pressed, 
 }
 
 
+#if defined(ENABLE_SPECTRUM_EXTENSIONS) && defined(ENABLE_SPECTRUM)
 static bool LA_Spectrum(const MenuItem *item, KEY_Code_t key, bool key_pressed, bool key_held) {
     if (key != KEY_MENU && key != KEY_PTT) return false;
     if (!key_pressed || key_held) return true;
@@ -62,6 +67,9 @@ static bool LA_Spectrum(const MenuItem *item, KEY_Code_t key, bool key_pressed, 
     return true;
 }
 
+#endif
+
+#ifdef ENABLE_FMRADIO
 static bool LA_FM(const MenuItem *item, KEY_Code_t key, bool key_pressed, bool key_held) {
     if (key != KEY_MENU && key != KEY_PTT) return false;
     if (!key_pressed || key_held) return true;
@@ -74,6 +82,8 @@ static bool LA_FM(const MenuItem *item, KEY_Code_t key, bool key_pressed, bool k
     #endif
     return true;
 }
+
+#endif
 
 static bool LA_Scanner(const MenuItem *item, KEY_Code_t key, bool key_pressed, bool key_held) {
      if (key != KEY_MENU && key != KEY_PTT) return false;
@@ -212,7 +222,7 @@ void LAUNCHER_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld) {
     if (!AG_MENU_IsActive()) LAUNCHER_Init();
 
     if (AG_MENU_HandleInput(Key, bKeyPressed, bKeyHeld)) {
-        gUpdateDisplay = true;
+        gUpdateStatus = true;
         return;
     }
     

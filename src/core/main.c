@@ -64,6 +64,8 @@
 #include "drivers/bsp/system.h"
 #include "drivers/bsp/systick.h"
 #include "drivers/bsp/py25q16.h"
+#include "features/multiboot/mb_flash.h"
+#include "features/multiboot/multiboot.h"
 #ifdef ENABLE_UART
     #include "drivers/bsp/uart.h"
 #endif
@@ -94,7 +96,10 @@ void Main(void)
     SYSTICK_Init();
     BOARD_Init();
 
-    boot_counter_10ms = 250;   // 2.5 sec
+    /* Select the per-firmware settings bank before any EEPROM access. */
+    PY25Q16_SetBankBase(MB_BankBase(MB_BootResolveState()));
+
+    boot_counter_10ms = 50;   // 2.5 sec
 
     memset(gDTMF_String, '-', sizeof(gDTMF_String));
     gDTMF_String[sizeof(gDTMF_String) - 1] = 0;
@@ -153,6 +158,13 @@ void Main(void)
 #endif
 
     BOOT_Mode_t  BootMode = BOOT_GetMode();
+
+    /* Show the multiboot selector immediately, before the welcome screen. */
+    if (BootMode == BOOT_MODE_MULTIBOOT)
+    {
+        BOOT_ProcessMode(BootMode);
+        BootMode = BOOT_MODE_NORMAL;
+    }
 
 #ifdef ENABLE_RESCUE_OPERATIONS
     if (BootMode == BOOT_MODE_RESCUE_OPS)
@@ -243,7 +255,7 @@ void Main(void)
 #ifdef ENABLE_PASSCODE
         Passcode_Prompt();
 #endif
-        boot_counter_10ms = 250;
+        boot_counter_10ms = (gEeprom.POWER_ON_DISPLAY_MODE == POWER_ON_DISPLAY_MODE_ALL) ? 20 : 50;
 
 #ifdef ENABLE_UART
     UART_Init();

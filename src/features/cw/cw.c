@@ -338,7 +338,6 @@ static void CW_ProcessPaddles(void)
 }
 
 bool gCW_SquelchOpen = false;
-static uint16_t gCW_SquelchOpenTimer_10ms = 0;
 
 void CW_Tick10ms(void)
 {

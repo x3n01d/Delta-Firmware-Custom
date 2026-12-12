@@ -32,6 +32,7 @@
 #include "drivers/bsp/bk4819.h"
 #include "drivers/bsp/crc.h"
 #include "drivers/bsp/eeprom.h"
+#include "features/storage/storage.h"
 #include "drivers/bsp/gpio.h"
 
 #if defined(ENABLE_UART)
@@ -446,6 +447,93 @@ static bool IsBadChallenge(const uint32_t *pKey, const uint32_t *pIn, const uint
 
 // session init, sends back version info and state
 // timestamp is a session id really
+#ifdef ENABLE_FEAT_X4N4X_MULTIBOOT_OVERLAY
+/* Delta CHIRP bridge: expose only channel data, attributes and names from the
+ * active multiboot configuration bank. Packet offsets mirror the storage map. */
+typedef struct {
+    Header_t Header;
+    uint16_t Offset;
+    uint8_t Size;
+    uint8_t Padding;
+    uint32_t Timestamp;
+} CMD_0540_t;
+
+typedef struct {
+    Header_t Header;
+    uint16_t Offset;
+    uint8_t Size;
+    uint8_t Padding;
+    uint8_t Data[128];
+} REPLY_0540_t;
+
+static uint32_t CHIRP_GetTimestamp(uint32_t Port)
+{
+#if defined(ENABLE_UART)
+    if (Port == UART_PORT_UART) return UART_Timestamp;
+#endif
+#if defined(ENABLE_USB)
+    if (Port == UART_PORT_VCP) return VCP_Timestamp;
+#endif
+    return 0;
+}
+
+static bool CHIRP_ValidRange(uint16_t Offset, uint8_t Size)
+{
+    uint32_t end = (uint32_t)Offset + Size;
+    if (Size == 0 || Size > 128 || end > 0x10000u) return false;
+    return (Offset < 0x0C80u && end <= 0x0C80u) ||
+           (Offset >= 0x2000u && end <= 0x20CFu) ||
+           (Offset >= 0xE000u && end <= 0xEC80u);
+}
+
+static void CMD_0540(uint32_t Port, const uint8_t *pBuffer)
+{
+    const CMD_0540_t *pCmd = (const CMD_0540_t *)pBuffer;
+    REPLY_0540_t Reply;
+    if (pCmd->Timestamp != CHIRP_GetTimestamp(Port) ||
+        !CHIRP_ValidRange(pCmd->Offset, pCmd->Size) ||
+        (bHasCustomAesKey && gIsLocked)) return;
+    memset(&Reply, 0, sizeof(Reply));
+    Reply.Header.ID = 0x0541;
+    Reply.Header.Size = (uint16_t)(pCmd->Size + 4);
+    Reply.Offset = pCmd->Offset;
+    Reply.Size = pCmd->Size;
+    Storage_ReadBufferRaw(pCmd->Offset, Reply.Data, pCmd->Size);
+    SendReply(Port, &Reply, (uint16_t)(pCmd->Size + 8));
+}
+
+static void CMD_0542(uint32_t Port, const uint8_t *pBuffer)
+{
+    const CMD_051D_t *pCmd = (const CMD_051D_t *)pBuffer;
+    REPLY_051D_t Reply;
+    uint32_t timestamp = 0;
+#if defined(ENABLE_UART)
+    if (Port == UART_PORT_UART) timestamp = UART_Timestamp;
+#endif
+#if defined(ENABLE_USB)
+    if (Port == UART_PORT_VCP) timestamp = VCP_Timestamp;
+#endif
+    if (pCmd->Timestamp != timestamp ||
+        !CHIRP_ValidRange(pCmd->Offset, pCmd->Size) ||
+        pCmd->Header.Size < (uint16_t)(8 + pCmd->Size) ||
+        (bHasCustomAesKey && gIsLocked)) return;
+    Storage_WriteBufferRaw(pCmd->Offset, pCmd->Data, pCmd->Size, false);
+    if (pCmd->Offset >= 0x2000u &&
+        (uint32_t)pCmd->Offset + pCmd->Size <= 0x20CFu)
+    {
+        unsigned int i;
+        for (i = 0; i < pCmd->Size; i++)
+            gMR_ChannelAttributes[pCmd->Offset - 0x2000u + i].__val = pCmd->Data[i];
+    }
+    gSerialConfigCountDown_500ms = 12;
+    memset(&Reply, 0, sizeof(Reply));
+    Reply.Header.ID = 0x0543;
+    Reply.Header.Size = 2;
+    Reply.Data.Offset = pCmd->Offset;
+    SendReply(Port, &Reply, sizeof(Reply));
+}
+#endif
+
 static void CMD_0514(uint32_t Port, const uint8_t *pBuffer)
 {
     const CMD_0514_t *pCmd = (const CMD_0514_t *)pBuffer;
@@ -1028,6 +1116,15 @@ void UART_HandleCommand(uint32_t Port)
         case 0x051D:
             CMD_051D(Port, pUART_Command->Buffer);
             break;
+#ifdef ENABLE_FEAT_X4N4X_MULTIBOOT_OVERLAY
+        case 0x0540:
+            CMD_0540(Port, pUART_Command->Buffer);
+            break;
+
+        case 0x0542:
+            CMD_0542(Port, pUART_Command->Buffer);
+            break;
+#endif
 
         case 0x051F:    // Not implementing non-authentic command
             break;

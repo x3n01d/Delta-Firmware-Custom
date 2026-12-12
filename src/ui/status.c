@@ -234,7 +234,6 @@ draw_battery:
         UI_PrintStringSmallest(bat_str, x_pos, 0, true, true);
     }
     
-skip_indicators:
     // Draw separator line at y=6 (Row 7)
     for (int i = 0; i < 128; i++) {
         gStatusLine[i] |= (1 << 6);

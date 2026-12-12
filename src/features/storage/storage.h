@@ -257,8 +257,7 @@ typedef union {
         uint8_t  modulation : 4;
         uint8_t  reverse : 1;
         uint8_t  bandwidth : 1;
-        uint8_t  power : 2;
-        uint8_t  UNUSED_12_4 : 1;
+        uint8_t  power : 3;
         uint8_t  busy_lock : 1;
         uint8_t  tx_lock : 1;
         uint8_t  UNUSED_12_7 : 1;

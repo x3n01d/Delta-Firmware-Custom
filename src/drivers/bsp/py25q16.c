@@ -39,6 +39,29 @@
 #define PAGE_SIZE 0x100
 
 static uint32_t SectorCacheAddr = 0x1000000;
+
+static uint32_t BankBase;
+
+static inline uint32_t BankMap(uint32_t Address)
+{
+    return PY25Q16_MapBankAddress(Address, BankBase);
+}
+
+void PY25Q16_InvalidateCache(void)
+{
+    SectorCacheAddr = 0x1000000u;
+}
+
+void PY25Q16_SetBankBase(uint32_t Base)
+{
+    /* The PY25Q16 is 2 MiB. Bank offsets must be aligned and leave the
+     * complete 64 KiB config window inside the device. Invalid metadata falls
+     * back to bank zero, never to an out-of-range SPI address. */
+    if ((Base & (SECTOR_SIZE - 1u)) != 0u || Base > (0x00200000u - PY25Q16_BANK_SHARED_FROM))
+        Base = 0u;
+    BankBase = Base;
+    PY25Q16_InvalidateCache();
+}
 #define SectorCache gCommonBuffer
 static uint32_t BlackHole[1];
 static volatile bool TC_Flag;
@@ -227,6 +250,7 @@ void PY25Q16_Init()
 
 void PY25Q16_ReadBuffer(uint32_t Address, void *pBuffer, uint32_t Size)
 {
+    Address = BankMap(Address);
 #ifdef DEBUG
     printf("spi flash read: %06x %ld\n", Address, Size);
 #endif
@@ -267,10 +291,11 @@ void PY25Q16_WriteBuffer(uint32_t Address, const void *pBuffer, uint32_t Size, b
             SecSize = Size;
         }
 
-        if (SecAddr != SectorCacheAddr)
+        const uint32_t PhysicalSecAddr = BankMap(SecAddr);
+        if (PhysicalSecAddr != SectorCacheAddr)
         {
             PY25Q16_ReadBuffer(SecAddr, SectorCache, SECTOR_SIZE);
-            SectorCacheAddr = SecAddr;
+            SectorCacheAddr = PhysicalSecAddr;
         }
 
         if (0 != memcmp(pBuffer, (char *)SectorCache + SecOffset, SecSize))
@@ -289,20 +314,20 @@ void PY25Q16_WriteBuffer(uint32_t Address, const void *pBuffer, uint32_t Size, b
 
             if (Erase)
             {
-                SectorErase(SecAddr);
+                SectorErase(PhysicalSecAddr);
                 if (Append)
                 {
-                    SectorProgram(SecAddr, SectorCache, SecOffset + SecSize);
+                    SectorProgram(PhysicalSecAddr, SectorCache, SecOffset + SecSize);
                     memset(SectorCache + SecOffset + SecSize, 0xff, SECTOR_SIZE - SecOffset - SecSize);
                 }
                 else
                 {
-                    SectorProgram(SecAddr, SectorCache, SECTOR_SIZE);
+                    SectorProgram(PhysicalSecAddr, SectorCache, SECTOR_SIZE);
                 }
             }
             else
             {
-                SectorProgram(Address, pBuffer, SecSize);
+                SectorProgram(BankMap(Address), pBuffer, SecSize);
             }
         }
 
@@ -318,6 +343,7 @@ void PY25Q16_WriteBuffer(uint32_t Address, const void *pBuffer, uint32_t Size, b
 
 void PY25Q16_SectorErase(uint32_t Address)
 {
+    Address = BankMap(Address);
     Address -= (Address % SECTOR_SIZE);
     SectorErase(Address);
     if (SectorCacheAddr == Address)

@@ -43,22 +43,39 @@ void GUI_DisplaySmallest(const char *s, uint8_t x, uint8_t y,
     UI_PrintStringSmallest(s, x, y, statusbar, fill);
 }
 
-void GUI_DisplaySmallestInverse(const char *s, uint8_t x, uint8_t y,
-                                bool statusbar, bool fill, uint8_t width)
+void GUI_DisplaySmallestInverse(const char *s, uint8_t x, uint8_t line,
+                                bool statusbar, bool fill, uint8_t end_x)
 {
-    (void)width;
-    UI_PrintStringSmallest(s, x, y, statusbar, fill);
+    UI_PrintStringSmallest(s, x, (uint8_t)(line * 8u + 1u), statusbar, fill);
+
+    if (x < 2u || end_x >= LCD_WIDTH)
+        return;
+
+    /* Match X4N4X's rounded inverse capsule around the rendered text. */
+    const uint8_t start = (uint8_t)(x - 2u);
+    uint8_t *buffer = statusbar ? gStatusLine : gFrameBuffer[line];
+    buffer[start] ^= 0x3Eu;
+    for (uint8_t i = (uint8_t)(start + 1u); i < end_x; i++)
+        buffer[i] ^= 0x7Fu;
+    buffer[end_x] ^= 0x3Eu;
 }
 
 void UI_DrawMenuKeyHints(const char *left, const char *right)
 {
-    UI_PrintStringSmallest(left, 2, 56, false, true);
-    UI_PrintStringSmallest(right, 74, 56, false, true);
-}
+    const uint8_t spacing = 6u;
+    const uint8_t right_len = (uint8_t)strlen(right);
+    const uint8_t left_x = 4u;
+    const uint8_t right_x = (uint8_t)(124u - right_len * 4u - spacing - 16u);
 
-/* Delta's PY25Q16 driver has no sector cache to invalidate. */
-void PY25Q16_InvalidateCache(void)
-{
+    GUI_DisplaySmallestInverse("MENU", left_x, 6u, false, true,
+                               (uint8_t)(left_x + 16u));
+    UI_PrintStringSmallest(left, (uint8_t)(left_x + 16u + spacing),
+                           49u, false, true);
+
+    GUI_DisplaySmallestInverse("EXIT", right_x, 6u, false, true,
+                               (uint8_t)(right_x + 16u));
+    UI_PrintStringSmallest(right, (uint8_t)(right_x + 16u + spacing),
+                           49u, false, true);
 }
 
 static uint8_t gRunningSlot = 0xFFu;

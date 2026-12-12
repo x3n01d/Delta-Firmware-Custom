@@ -1194,14 +1194,7 @@ void UI_DisplayMenu(void)
             break;
 
         case MENU_F_LOCK:
-#ifdef ENABLE_CUSTOM_FIRMWARE_MODS
-            if(!gIsInSubMenu && gUnlockAllTxConfCnt>0 && gUnlockAllTxConfCnt<3)
-#else
-            if(!gIsInSubMenu && gUnlockAllTxConfCnt>0 && gUnlockAllTxConfCnt<10)
-#endif
-                strcpy(String, "READ MANUAL");
-            else
-                strcpy(String, gSubMenu_F_LOCK[gSubMenuSelection]);
+            strcpy(String, gSubMenu_F_LOCK[gSubMenuSelection]);
             break;
 
         #ifdef ENABLE_F_CAL_MENU

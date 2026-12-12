@@ -260,8 +260,22 @@ static void Settings_GetValueStr(uint8_t settingId, char *buf, uint8_t bufLen) {
         case MENU_PASSCODE_EXPOSE: strcpy(buf, Passcode_GetExposeLength() ? "ON" : "OFF"); break;
         case MENU_PASSCODE_STEALTH: strcpy(buf, Passcode_GetStealthMode() ? "ON" : "OFF"); break;
 #endif
-        case MENU_BCL: strcpy(buf, gSubMenu_OFF_ON[gTxVfo->BUSY_CHANNEL_LOCK]); break;
-        case MENU_TXP: strcpy(buf, gSubMenu_TXP[gTxVfo->OUTPUT_POWER]); break;
+        case MENU_BCL: strcpy(buf, gSubMenu_OFF_ON[gTxVfo->BUSY_CHANNEL_LOCK]);
+        case MENU_F_LOCK: strcpy(buf, gSubMenu_F_LOCK[gSetting_F_LOCK]); break;
+        case MENU_TXP: {
+            static const char *const powerLabels[] = {
+                "", "<20mW", "125mW", "250mW", "500mW", "1W", "2W", "5W"
+            };
+            const uint8_t power = gTxVfo->OUTPUT_POWER;
+            if (power == OUTPUT_POWER_USER) {
+                strcpy(buf, "USER");
+            } else {
+                strcpy(buf, gSubMenu_TXP[power]);
+                strcat(buf, " ");
+                strcat(buf, powerLabels[power]);
+            }
+            break;
+        }
 #ifdef ENABLE_TX_OFFSET
         case MENU_SFT_D: strcpy(buf, gSubMenu_SFT_D[gTxVfo->TX_OFFSET_FREQUENCY_DIRECTION]); break;
 #endif
@@ -363,7 +377,9 @@ static void Settings_UpdateValue(uint8_t settingId, bool up) {
             case MENU_PASSCODE_STEALTH: Passcode_SetStealthMode(!Passcode_GetStealthMode()); break;
 #endif
             case MENU_BCL: gTxVfo->BUSY_CHANNEL_LOCK = !gTxVfo->BUSY_CHANNEL_LOCK; break;
-            case MENU_TXP: INC_DEC(gTxVfo->OUTPUT_POWER, 0, 2, up); break;
+            case MENU_TXP:
+                INC_DEC(gTxVfo->OUTPUT_POWER, OUTPUT_POWER_LOW1, OUTPUT_POWER_HIGH, up);
+                break;
 #ifdef ENABLE_TX_OFFSET
             case MENU_SFT_D: INC_DEC(gTxVfo->TX_OFFSET_FREQUENCY_DIRECTION, 0, 2, up); break;
 #endif

@@ -122,25 +122,32 @@ void UI_DisplayWelcome(void)
 
         WelcomeString0[10] = 0;
         WelcomeString1[10] = 0;
-        WelcomeString0[10] = 0;
-        WelcomeString1[10] = 0;
-        UI_PrintString(WelcomeString0, 0, 127, 0, 10);
-        UI_PrintString(WelcomeString1, 0, 127, 2, 10);
-
 #ifdef ENABLE_CUSTOM_FIRMWARE_MODS
-        UI_PrintStringSmallNormal(Version, 0, 128, 4);
-
-        UI_DrawLineBuffer(gFrameBuffer, 0, 31, 127, 31, 1); // Be ware, status zone = 8 lines, the rest = 56 ->total 64
-
-        for (uint8_t i = 18; i < 110; i++)
+        if (gEeprom.POWER_ON_DISPLAY_MODE == POWER_ON_DISPLAY_MODE_ALL)
         {
-            gFrameBuffer[4][i] ^= 0xFF;
+            /* ALL includes user text, voltage, version and edition. Keep every
+             * item in the compact font so the rows never collide. */
+            UI_PrintStringSmallNormal(WelcomeString0, 0, 127, 0);
+            UI_PrintStringSmallNormal(WelcomeString1, 0, 127, 1);
+            UI_PrintStringSmallNormal(WelcomeString2, 0, 127, 2);
+            UI_PrintStringSmallNormal(Version, 0, 127, 4);
+            strcpy(WelcomeString3, Edition);
+            strcat(WelcomeString3, " Edition");
+            UI_PrintStringSmallNormal(WelcomeString3, 0, 127, 6);
         }
-
-        // sprintf(WelcomeString3, "%s Edition", Edition);
-        strcpy(WelcomeString3, Edition);
-        strcat(WelcomeString3, " Edition");
-        UI_PrintStringSmallNormal(WelcomeString3, 0, 127, 6);
+        else
+#endif
+        {
+            UI_PrintString(WelcomeString0, 0, 127, 0, 10);
+            UI_PrintString(WelcomeString1, 0, 127, 2, 10);
+#ifdef ENABLE_CUSTOM_FIRMWARE_MODS
+            UI_PrintStringSmallNormal(Version, 0, 128, 4);
+            UI_DrawLineBuffer(gFrameBuffer, 0, 31, 127, 31, 1);
+            for (uint8_t i = 18; i < 110; i++)
+                gFrameBuffer[4][i] ^= 0xFF;
+            strcpy(WelcomeString3, Edition);
+            strcat(WelcomeString3, " Edition");
+            UI_PrintStringSmallNormal(WelcomeString3, 0, 127, 6);
 
         /*
         #ifdef ENABLE_RESCUE_OPERATIONS
@@ -208,6 +215,7 @@ void UI_DisplayWelcome(void)
 #else
         UI_PrintStringSmallNormal(Version, 0, 127, 6);
 #endif
+        }
 
         //ST7565_BlitStatusLine();  // blank status line : I think it's useless
         ST7565_BlitFullScreen();
